@@ -1,7 +1,6 @@
 package enkodo
 
 import (
-	"bytes"
 	"fmt"
 	"io"
 	"unsafe"
@@ -9,12 +8,8 @@ import (
 
 const notEnoughBytesLayout = "not enough bytes available to decode <%T>, needed %d and has an available %d"
 
-func getStringBytes(str *string) *[]byte {
-	return ((*[]byte)(unsafe.Pointer(str)))
-}
-
 func getStringFromBytes(bs []byte) string {
-	return *((*string)(unsafe.Pointer(&bs)))
+	return unsafe.String(unsafe.SliceData(bs), len(bs))
 }
 
 // Marshal will encode a value
@@ -24,8 +19,12 @@ func Marshal(v Encodee) (bs []byte, err error) {
 
 // MarshalAppend will encode a value to a provided slice
 func MarshalAppend(v Encodee, buffer []byte) (bs []byte, err error) {
-	enc := newEncoder(nil)
-	enc.bs = buffer
+	var enc Encoder
+	if buffer != nil {
+		enc.bs = buffer
+	} else {
+		enc.bs = enc.buf[:0]
+	}
 	if err = enc.Encode(v); err != nil {
 		return
 	}
@@ -36,7 +35,7 @@ func MarshalAppend(v Encodee, buffer []byte) (bs []byte, err error) {
 
 // Unmarshal will decode a value
 func Unmarshal(bs []byte, v Decodee) (err error) {
-	dec := newDecoder(bytes.NewReader(bs))
+	dec := Decoder{buf: bs}
 	return dec.Decode(v)
 }
 

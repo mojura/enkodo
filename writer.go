@@ -5,13 +5,15 @@ import "io"
 // NewWriter will initialize a new instance of writer
 func NewWriter(in io.Writer) *Writer {
 	var w Writer
-	w.e = newEncoder(in)
+	w.enc.init(in)
+	w.e = &w.enc
 	return &w
 }
 
 // Writer manages the writing of enkodo output
 type Writer struct {
-	e *Encoder
+	e   *Encoder
+	enc Encoder
 }
 
 // Encode will encode an encodee

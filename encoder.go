@@ -2,9 +2,11 @@ package enkodo
 
 import "io"
 
+const inlineBufSize = 128
+
 func newEncoder(w io.Writer) *Encoder {
 	var e Encoder
-	e.w = w
+	e.init(w)
 	return &e
 }
 
@@ -15,13 +17,23 @@ type Encoder struct {
 
 	// Total written bytes
 	written int64
+
+	buf [inlineBufSize]byte
 }
 
-func (e *Encoder) flush() (err error) {
-	if e.w == nil {
-		return
-	}
+func (e *Encoder) init(w io.Writer) {
+	e.w = w
+	e.bs = e.buf[:0]
+}
 
+func (e *Encoder) flush() error {
+	if e.w == nil {
+		return nil
+	}
+	return e.flushWriter()
+}
+
+func (e *Encoder) flushWriter() (err error) {
 	var n int
 	if n, err = e.w.Write(e.bs); err == nil {
 		e.written += int64(n)
