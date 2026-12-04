@@ -9,10 +9,6 @@ import (
 
 const notEnoughBytesLayout = "not enough bytes available to decode <%T>, needed %d and has an available %d"
 
-func getStringBytes(str *string) *[]byte {
-	return ((*[]byte)(unsafe.Pointer(str)))
-}
-
 func getStringFromBytes(bs []byte) string {
 	return *((*string)(unsafe.Pointer(&bs)))
 }
@@ -24,8 +20,12 @@ func Marshal(v Encodee) (bs []byte, err error) {
 
 // MarshalAppend will encode a value to a provided slice
 func MarshalAppend(v Encodee, buffer []byte) (bs []byte, err error) {
-	enc := newEncoder(nil)
-	enc.bs = buffer
+	var enc Encoder
+	if buffer != nil {
+		enc.bs = buffer
+	} else {
+		enc.bs = enc.buf[:0]
+	}
 	if err = enc.Encode(v); err != nil {
 		return
 	}
