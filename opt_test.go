@@ -140,14 +140,19 @@ func TestDecoderErrors(t *testing.T) {
 	// Truncated 9-byte varint at every length 0..8
 	full := encodeUint64(nil, math.MaxUint64)
 	for n := 0; n < len(full); n++ {
+		want := io.EOF
+		if n > 0 {
+			want = io.ErrUnexpectedEOF
+		}
 		trunc := full[:n]
 		for _, d := range []*Decoder{
 			{buf: trunc},
 			newDecoder(bytes.NewReader(trunc)),
+			newDecoder(bytes.NewBuffer(trunc)),
 			newDecoder(plainReader{bytes.NewReader(trunc)}),
 		} {
-			if _, err := d.Uint64(); err != io.EOF {
-				t.Fatalf("truncated len=%d: got %v, want io.EOF", n, err)
+			if _, err := d.Uint64(); err != want {
+				t.Fatalf("truncated len=%d: got %v, want %v", n, err, want)
 			}
 		}
 	}

@@ -9,6 +9,14 @@ var (
 	ErrInvalidLength = errors.New("invalid length")
 	// ErrIsClosed is returned when an action is attempted on a closed instance
 	ErrIsClosed = errors.New("cannot perform action on closed instance")
+	// ErrOverflow is returned when a decoded integer overflows the target type
+	ErrOverflow = errors.New("integer overflow")
+	// ErrNilTarget is returned when decoding into a nil target or nil slice pointer
+	ErrNilTarget = errors.New("cannot decode into nil target")
+	// ErrNilValue is returned when encoding a nil Encodee
+	ErrNilValue = errors.New("cannot encode nil value")
+	// ErrNilWriter is returned when writing to a nil io.Writer
+	ErrNilWriter = errors.New("cannot write to nil writer")
 )
 
 const (

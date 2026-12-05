@@ -5,7 +5,6 @@ import (
 	"bytes"
 	"io"
 	"math"
-	"unsafe"
 )
 
 func newDecoder(r io.Reader) *Decoder {
@@ -26,25 +25,38 @@ type Decoder struct {
 	buf []byte
 }
 
-func (d *Decoder) init(r io.Reader) {
+func (d *Decoder) init(r io.Reader) bool {
+	d.br = nil
+	d.r = nil
+	d.buf = nil
+	if r == nil {
+		return false
+	}
 	if br, ok := r.(*bytes.Reader); ok {
+		if br == nil {
+			return false
+		}
 		d.br = br
-		return
+		return true
 	}
 	if rd, ok := r.(reader); ok {
 		d.r = rd
-		return
+		return true
 	}
 	d.r = wrapReader(r)
+	return true
 }
 
 // Uint decodes a uint type
 func (d *Decoder) Uint() (v uint, err error) {
 	var v64 uint64
-	if v64, err = d.Uint64(); err != nil {
+	v64, err = d.Uint64()
+	if v64 > math.MaxUint {
+		if err == nil {
+			err = ErrOverflow
+		}
 		return
 	}
-
 	v = uint(v64)
 	return
 }
@@ -68,10 +80,13 @@ func (d *Decoder) Uint8() (v uint8, err error) {
 // Uint16 decodes a uint16 type
 func (d *Decoder) Uint16() (v uint16, err error) {
 	var v64 uint64
-	if v64, err = d.Uint64(); err != nil {
+	v64, err = d.Uint64()
+	if v64 > math.MaxUint16 {
+		if err == nil {
+			err = ErrOverflow
+		}
 		return
 	}
-
 	v = uint16(v64)
 	return
 }
@@ -79,10 +94,13 @@ func (d *Decoder) Uint16() (v uint16, err error) {
 // Uint32 decodes a uint32 type
 func (d *Decoder) Uint32() (v uint32, err error) {
 	var v64 uint64
-	if v64, err = d.Uint64(); err != nil {
+	v64, err = d.Uint64()
+	if v64 > math.MaxUint32 {
+		if err == nil {
+			err = ErrOverflow
+		}
 		return
 	}
-
 	v = uint32(v64)
 	return
 }
@@ -101,10 +119,14 @@ func (d *Decoder) Uint64() (v uint64, err error) {
 // Int decodes an int type
 func (d *Decoder) Int() (v int, err error) {
 	var v64 uint64
-	if v64, err = d.Uint64(); err != nil {
+	v64, err = d.Uint64()
+	// ^uint64(math.MaxInt) is two's-complement MinInt as uint64 on 32- and 64-bit.
+	if v64-^uint64(math.MaxInt) > math.MaxUint {
+		if err == nil {
+			err = ErrOverflow
+		}
 		return
 	}
-
 	v = int(int64(v64))
 	return
 }
@@ -123,10 +145,13 @@ func (d *Decoder) Int8() (v int8, err error) {
 // Int16 decodes an int16 type
 func (d *Decoder) Int16() (v int16, err error) {
 	var v64 uint64
-	if v64, err = d.Uint64(); err != nil {
+	v64, err = d.Uint64()
+	if v64+(1<<15) > math.MaxUint16 {
+		if err == nil {
+			err = ErrOverflow
+		}
 		return
 	}
-
 	v = int16(int64(v64))
 	return
 }
@@ -134,10 +159,13 @@ func (d *Decoder) Int16() (v int16, err error) {
 // Int32 decodes an int32 type
 func (d *Decoder) Int32() (v int32, err error) {
 	var v64 uint64
-	if v64, err = d.Uint64(); err != nil {
+	v64, err = d.Uint64()
+	if v64+(1<<31) > math.MaxUint32 {
+		if err == nil {
+			err = ErrOverflow
+		}
 		return
 	}
-
 	v = int32(int64(v64))
 	return
 }
@@ -153,13 +181,16 @@ func (d *Decoder) Int64() (v int64, err error) {
 	return
 }
 
-// Float32 decodes a float64 type
+// Float32 decodes a float32 type
 func (d *Decoder) Float32() (v float32, err error) {
 	var v64 uint64
-	if v64, err = d.Uint64(); err != nil {
+	v64, err = d.Uint64()
+	if v64 > math.MaxUint32 {
+		if err == nil {
+			err = ErrOverflow
+		}
 		return
 	}
-
 	v = math.Float32frombits(uint32(v64))
 	return
 }
@@ -186,8 +217,12 @@ func (d *Decoder) Bool() (v bool, err error) {
 	return
 }
 
-// Bytes will append bytes to the inbound byteslice
+// Bytes decodes a length-prefixed byte slice into *in.
 func (d *Decoder) Bytes(in *[]byte) (err error) {
+	if in == nil {
+		return ErrNilTarget
+	}
+
 	var bsLength int
 	if bsLength, err = d.Int(); err != nil {
 		return
@@ -195,42 +230,34 @@ func (d *Decoder) Bytes(in *[]byte) (err error) {
 	if bsLength < 0 {
 		return ErrInvalidLength
 	}
-
-	expandSlice(in, bsLength)
-
 	if bsLength == 0 {
-		// We do not have any bytes to read, return
+		expandSlice(in, 0)
 		return
 	}
 
-	v := *in
 	if d.br != nil {
+		if d.br.Len() < bsLength {
+			return io.ErrUnexpectedEOF
+		}
+		expandSlice(in, bsLength)
 		var n int
-		n, err = d.br.Read(v)
+		n, err = d.br.Read(*in)
 		if n == bsLength {
 			return nil
 		}
 		if err != nil && err != io.EOF {
 			return err
 		}
-		if n > 0 {
-			return io.ErrUnexpectedEOF
-		}
-		return io.EOF
+		return io.ErrUnexpectedEOF
 	}
 	if d.r != nil {
-		_, err = io.ReadAtLeast(d.r, v, bsLength)
-		return
+		return decodeBytesFromReader(d.r, in, bsLength)
 	}
 	if len(d.buf) < bsLength {
-		n := copy(v, d.buf)
-		d.buf = d.buf[n:]
-		if n > 0 {
-			return io.ErrUnexpectedEOF
-		}
-		return io.EOF
+		return io.ErrUnexpectedEOF
 	}
-	copy(v, d.buf[:bsLength])
+	expandSlice(in, bsLength)
+	copy(*in, d.buf[:bsLength])
 	d.buf = d.buf[bsLength:]
 	return
 }
@@ -250,42 +277,40 @@ func (d *Decoder) String() (str string, err error) {
 
 	if d.br == nil && d.r == nil {
 		if len(d.buf) < bsLength {
-			n := len(d.buf)
-			d.buf = d.buf[n:]
-			if n > 0 {
-				return "", io.ErrUnexpectedEOF
-			}
-			return "", io.EOF
+			return "", io.ErrUnexpectedEOF
 		}
 		str = string(d.buf[:bsLength])
 		d.buf = d.buf[bsLength:]
 		return
 	}
 
-	bs := make([]byte, bsLength)
 	if d.br != nil {
+		if d.br.Len() < bsLength {
+			return "", io.ErrUnexpectedEOF
+		}
+		bs := make([]byte, bsLength)
 		var n int
 		n, err = d.br.Read(bs)
 		if n == bsLength {
-			return unsafe.String(unsafe.SliceData(bs), bsLength), nil
+			return getStringFromBytes(bs), nil
 		}
 		if err != nil && err != io.EOF {
 			return "", err
 		}
-		if n > 0 {
-			return "", io.ErrUnexpectedEOF
-		}
-		return "", io.EOF
+		return "", io.ErrUnexpectedEOF
 	}
 
-	if _, err = io.ReadAtLeast(d.r, bs, bsLength); err != nil {
-		return "", err
-	}
-	return unsafe.String(unsafe.SliceData(bs), bsLength), nil
+	return decodeStringFromReader(d.r, bsLength)
 }
 
 // Decode will decode a decodee
 func (d *Decoder) Decode(v Decodee) (err error) {
+	if d == nil {
+		return ErrIsClosed
+	}
+	if v == nil {
+		return ErrNilTarget
+	}
 	return v.UnmarshalEnkodo(d)
 }
 

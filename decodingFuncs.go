@@ -7,6 +7,8 @@ import (
 )
 
 const (
+	maxByteChunk = 4 << 10
+
 	byte1Subtractor = (1 << 7)
 	byte2Subtractor = (1<<7 + 1<<14)
 	byte3Subtractor = (1<<7 + 1<<14 + 1<<21)
@@ -94,7 +96,7 @@ func (d *Decoder) decodeUint64SliceMulti() (uint64, error) {
 	v := uint64(buf[0])
 	if len(buf) < 2 {
 		d.buf = buf[1:]
-		return v, io.EOF
+		return 0, io.ErrUnexpectedEOF
 	}
 	b := buf[1]
 	v += uint64(b) << 7
@@ -104,7 +106,7 @@ func (d *Decoder) decodeUint64SliceMulti() (uint64, error) {
 	}
 	if len(buf) < 3 {
 		d.buf = buf[2:]
-		return v, io.EOF
+		return 0, io.ErrUnexpectedEOF
 	}
 	b = buf[2]
 	v += uint64(b) << 14
@@ -114,7 +116,7 @@ func (d *Decoder) decodeUint64SliceMulti() (uint64, error) {
 	}
 	if len(buf) < 4 {
 		d.buf = buf[3:]
-		return v, io.EOF
+		return 0, io.ErrUnexpectedEOF
 	}
 	b = buf[3]
 	v += uint64(b) << 21
@@ -124,7 +126,7 @@ func (d *Decoder) decodeUint64SliceMulti() (uint64, error) {
 	}
 	if len(buf) < 5 {
 		d.buf = buf[4:]
-		return v, io.EOF
+		return 0, io.ErrUnexpectedEOF
 	}
 	b = buf[4]
 	v += uint64(b) << 28
@@ -134,7 +136,7 @@ func (d *Decoder) decodeUint64SliceMulti() (uint64, error) {
 	}
 	if len(buf) < 6 {
 		d.buf = buf[5:]
-		return v, io.EOF
+		return 0, io.ErrUnexpectedEOF
 	}
 	b = buf[5]
 	v += uint64(b) << 35
@@ -144,7 +146,7 @@ func (d *Decoder) decodeUint64SliceMulti() (uint64, error) {
 	}
 	if len(buf) < 7 {
 		d.buf = buf[6:]
-		return v, io.EOF
+		return 0, io.ErrUnexpectedEOF
 	}
 	b = buf[6]
 	v += uint64(b) << 42
@@ -154,7 +156,7 @@ func (d *Decoder) decodeUint64SliceMulti() (uint64, error) {
 	}
 	if len(buf) < 8 {
 		d.buf = buf[7:]
-		return v, io.EOF
+		return 0, io.ErrUnexpectedEOF
 	}
 	b = buf[7]
 	v += uint64(b) << 49
@@ -163,13 +165,13 @@ func (d *Decoder) decodeUint64SliceMulti() (uint64, error) {
 		return v - byte7Subtractor, nil
 	}
 	d.buf = buf[8:]
-	return v, io.EOF
+	return 0, io.ErrUnexpectedEOF
 }
 
 func decodeUint64BytesReader(br *bytes.Reader) (v uint64, err error) {
 	var b byte
 	if b, err = br.ReadByte(); err != nil {
-		return
+		return 0, err
 	}
 
 	if v = uint64(b); v < ceiling {
@@ -182,7 +184,7 @@ func decodeUint64BytesReader(br *bytes.Reader) (v uint64, err error) {
 func decodeUint64BytesReaderMulti(br *bytes.Reader, v uint64) (uint64, error) {
 	b, err := br.ReadByte()
 	if err != nil {
-		return v, err
+		return 0, unexpectedEOF(err)
 	}
 	v += uint64(b) << 7
 	if b < ceiling {
@@ -190,7 +192,7 @@ func decodeUint64BytesReaderMulti(br *bytes.Reader, v uint64) (uint64, error) {
 	}
 
 	if b, err = br.ReadByte(); err != nil {
-		return v, err
+		return 0, unexpectedEOF(err)
 	}
 	v += uint64(b) << 14
 	if b < ceiling {
@@ -198,7 +200,7 @@ func decodeUint64BytesReaderMulti(br *bytes.Reader, v uint64) (uint64, error) {
 	}
 
 	if b, err = br.ReadByte(); err != nil {
-		return v, err
+		return 0, unexpectedEOF(err)
 	}
 	v += uint64(b) << 21
 	if b < ceiling {
@@ -206,7 +208,7 @@ func decodeUint64BytesReaderMulti(br *bytes.Reader, v uint64) (uint64, error) {
 	}
 
 	if b, err = br.ReadByte(); err != nil {
-		return v, err
+		return 0, unexpectedEOF(err)
 	}
 	v += uint64(b) << 28
 	if b < ceiling {
@@ -214,7 +216,7 @@ func decodeUint64BytesReaderMulti(br *bytes.Reader, v uint64) (uint64, error) {
 	}
 
 	if b, err = br.ReadByte(); err != nil {
-		return v, err
+		return 0, unexpectedEOF(err)
 	}
 	v += uint64(b) << 35
 	if b < ceiling {
@@ -222,7 +224,7 @@ func decodeUint64BytesReaderMulti(br *bytes.Reader, v uint64) (uint64, error) {
 	}
 
 	if b, err = br.ReadByte(); err != nil {
-		return v, err
+		return 0, unexpectedEOF(err)
 	}
 	v += uint64(b) << 42
 	if b < ceiling {
@@ -230,7 +232,7 @@ func decodeUint64BytesReaderMulti(br *bytes.Reader, v uint64) (uint64, error) {
 	}
 
 	if b, err = br.ReadByte(); err != nil {
-		return v, err
+		return 0, unexpectedEOF(err)
 	}
 	v += uint64(b) << 49
 	if b < ceiling {
@@ -238,7 +240,7 @@ func decodeUint64BytesReaderMulti(br *bytes.Reader, v uint64) (uint64, error) {
 	}
 
 	if b, err = br.ReadByte(); err != nil {
-		return v, err
+		return 0, unexpectedEOF(err)
 	}
 	v += uint64(b) << 56
 	return v - byte8Subtractor, nil
@@ -248,6 +250,9 @@ func decodeUint(r reader) (v uint, err error) {
 	var u64 uint64
 	if u64, err = decodeUint64(r); err != nil {
 		return
+	}
+	if u64 > math.MaxUint {
+		return 0, ErrOverflow
 	}
 
 	v = uint(u64)
@@ -263,6 +268,9 @@ func decodeUint16(r reader) (v uint16, err error) {
 	if u64, err = decodeUint64(r); err != nil {
 		return
 	}
+	if u64 > math.MaxUint16 {
+		return 0, ErrOverflow
+	}
 
 	v = uint16(u64)
 	return
@@ -273,6 +281,9 @@ func decodeUint32(r reader) (v uint32, err error) {
 	if u64, err = decodeUint64(r); err != nil {
 		return
 	}
+	if u64 > math.MaxUint32 {
+		return 0, ErrOverflow
+	}
 
 	v = uint32(u64)
 	return
@@ -281,7 +292,7 @@ func decodeUint32(r reader) (v uint32, err error) {
 func decodeUint64(r reader) (v uint64, err error) {
 	var b byte
 	if b, err = r.ReadByte(); err != nil {
-		return
+		return 0, err
 	}
 
 	if v = uint64(b); v < ceiling {
@@ -290,7 +301,7 @@ func decodeUint64(r reader) (v uint64, err error) {
 
 	// Read next byte
 	if b, err = r.ReadByte(); err != nil {
-		return
+		return 0, unexpectedEOF(err)
 	}
 
 	v += uint64(b) << 7
@@ -302,7 +313,7 @@ func decodeUint64(r reader) (v uint64, err error) {
 
 	// Read next byte
 	if b, err = r.ReadByte(); err != nil {
-		return
+		return 0, unexpectedEOF(err)
 	}
 
 	v += uint64(b) << 14
@@ -313,7 +324,7 @@ func decodeUint64(r reader) (v uint64, err error) {
 
 	// Read next byte
 	if b, err = r.ReadByte(); err != nil {
-		return
+		return 0, unexpectedEOF(err)
 	}
 
 	v += uint64(b) << 21
@@ -324,7 +335,7 @@ func decodeUint64(r reader) (v uint64, err error) {
 
 	// Read next byte
 	if b, err = r.ReadByte(); err != nil {
-		return
+		return 0, unexpectedEOF(err)
 	}
 
 	v += uint64(b) << 28
@@ -335,7 +346,7 @@ func decodeUint64(r reader) (v uint64, err error) {
 
 	// Read next byte
 	if b, err = r.ReadByte(); err != nil {
-		return
+		return 0, unexpectedEOF(err)
 	}
 
 	v += uint64(b) << 35
@@ -346,7 +357,7 @@ func decodeUint64(r reader) (v uint64, err error) {
 
 	// Read next byte
 	if b, err = r.ReadByte(); err != nil {
-		return
+		return 0, unexpectedEOF(err)
 	}
 
 	v += uint64(b) << 42
@@ -357,7 +368,7 @@ func decodeUint64(r reader) (v uint64, err error) {
 
 	// Read next byte
 	if b, err = r.ReadByte(); err != nil {
-		return
+		return 0, unexpectedEOF(err)
 	}
 
 	v += uint64(b) << 49
@@ -368,7 +379,7 @@ func decodeUint64(r reader) (v uint64, err error) {
 
 	// Read next byte
 	if b, err = r.ReadByte(); err != nil {
-		return
+		return 0, unexpectedEOF(err)
 	}
 
 	v += uint64(b) << 56
@@ -377,12 +388,15 @@ func decodeUint64(r reader) (v uint64, err error) {
 }
 
 func decodeInt(r reader) (v int, err error) {
-	var u64 int64
-	if u64, err = decodeInt64(r); err != nil {
+	var i64 int64
+	if i64, err = decodeInt64(r); err != nil {
 		return
 	}
+	if i64 < math.MinInt || i64 > math.MaxInt {
+		return 0, ErrOverflow
+	}
 
-	v = int(u64)
+	v = int(i64)
 	return
 }
 
@@ -401,6 +415,9 @@ func decodeInt16(r reader) (v int16, err error) {
 	if i64, err = decodeInt64(r); err != nil {
 		return
 	}
+	if i64 < math.MinInt16 || i64 > math.MaxInt16 {
+		return 0, ErrOverflow
+	}
 
 	v = int16(i64)
 	return
@@ -410,6 +427,9 @@ func decodeInt32(r reader) (v int32, err error) {
 	var i64 int64
 	if i64, err = decodeInt64(r); err != nil {
 		return
+	}
+	if i64 < math.MinInt32 || i64 > math.MaxInt32 {
+		return 0, ErrOverflow
 	}
 
 	v = int32(i64)
@@ -446,32 +466,102 @@ func decodeFloat64(r reader) (v float64, err error) {
 	return
 }
 
+func unexpectedEOF(err error) error {
+	if err == io.EOF {
+		return io.ErrUnexpectedEOF
+	}
+	return err
+}
+
+func readExact(r io.Reader, dst []byte) error {
+	_, err := io.ReadFull(r, dst)
+	return unexpectedEOF(err)
+}
+
+func readExactChunked(r io.Reader, total int) ([]byte, error) {
+	buf := make([]byte, min(total, maxByteChunk))
+	offset := 0
+	for offset < total {
+		if err := readExact(r, buf[offset:]); err != nil {
+			return nil, err
+		}
+		offset = len(buf)
+		if offset < total {
+			grow := len(buf)
+			if rem := total - len(buf); grow > rem {
+				grow = rem
+			}
+			next := make([]byte, len(buf)+grow)
+			copy(next, buf)
+			buf = next
+		}
+	}
+	return buf, nil
+}
+
+func decodeBytesFromReader(r io.Reader, in *[]byte, bsLength int) error {
+	if bsLength <= maxByteChunk || (*in != nil && cap(*in) >= bsLength) {
+		expandSlice(in, bsLength)
+		return readExact(r, *in)
+	}
+	buf, err := readExactChunked(r, bsLength)
+	if err != nil {
+		return err
+	}
+	*in = buf
+	return nil
+}
+
+func decodeStringFromReader(r io.Reader, bsLength int) (string, error) {
+	var (
+		bs  []byte
+		err error
+	)
+	if bsLength <= maxByteChunk {
+		bs = make([]byte, bsLength)
+		err = readExact(r, bs)
+	} else {
+		bs, err = readExactChunked(r, bsLength)
+	}
+	if err != nil {
+		return "", err
+	}
+	return getStringFromBytes(bs), nil
+}
+
 func decodeBytes(r reader, in *[]byte) (err error) {
+	if in == nil {
+		return ErrNilTarget
+	}
+
 	var bsLength int
 	if bsLength, err = decodeInt(r); err != nil {
 		return
 	}
-
-	expandSlice(in, bsLength)
-
+	if bsLength < 0 {
+		return ErrInvalidLength
+	}
 	if bsLength == 0 {
-		// We do not have any bytes to read, return
+		expandSlice(in, 0)
 		return
 	}
 
-	v := *in
-	_, err = io.ReadAtLeast(r, v, bsLength)
-	return
+	return decodeBytesFromReader(r, in, bsLength)
 }
 
 func decodeString(r reader) (str string, err error) {
-	var bs []byte
-	if err = decodeBytes(r, &bs); err != nil {
+	var bsLength int
+	if bsLength, err = decodeInt(r); err != nil {
 		return
 	}
+	if bsLength < 0 {
+		return "", ErrInvalidLength
+	}
+	if bsLength == 0 {
+		return "", nil
+	}
 
-	str = getStringFromBytes(bs)
-	return
+	return decodeStringFromReader(r, bsLength)
 }
 
 func decodeBool(r reader) (v bool, err error) {
