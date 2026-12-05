@@ -18,7 +18,11 @@ func wrapReader(r io.Reader) reader {
 	return bufio.NewReader(r)
 }
 
-// Decoder helps to Marshal data
+// Decoder decodes enkodo wire-format primitives and Decodee values from a
+// []byte slice, *bytes.Reader, or io.Reader. Integers use 1-9 byte bijective
+// base-128 varints (the 9th byte encodes bits 56-63 directly without a
+// continuation bit). Decoded byte slices and strings are always copied and never
+// alias the underlying input buffer.
 type Decoder struct {
 	br  *bytes.Reader
 	r   reader
@@ -206,7 +210,8 @@ func (d *Decoder) Float64() (v float64, err error) {
 	return
 }
 
-// Bool will return a decoded boolean value
+// Bool decodes a 1-byte boolean value. Wire byte 0x01 decodes as true; 0x00
+// and any other non-0x01 byte value decode as false.
 func (d *Decoder) Bool() (v bool, err error) {
 	var u8 uint8
 	if u8, err = d.Uint8(); err != nil {
@@ -217,7 +222,12 @@ func (d *Decoder) Bool() (v bool, err error) {
 	return
 }
 
-// Bytes decodes a length-prefixed byte slice into *in.
+// Bytes decodes a varint length-prefixed byte slice into *in, reusing *in's
+// backing capacity when sufficient or allocating a fresh slice otherwise.
+// Decoded payload bytes are always copied so *in never aliases internal or
+// mmap-backed input slices. Returns ErrNilTarget if in is nil, ErrInvalidLength
+// for negative lengths, ErrOverflow if the length exceeds platform int bounds,
+// io.EOF at a clean boundary, or io.ErrUnexpectedEOF if truncated.
 func (d *Decoder) Bytes(in *[]byte) (err error) {
 	if in == nil {
 		return ErrNilTarget
@@ -262,7 +272,11 @@ func (d *Decoder) Bytes(in *[]byte) (err error) {
 	return
 }
 
-// String will return a decoded string
+// String decodes a varint length-prefixed string into newly owned memory that
+// never aliases input buffers (safe for borrowed or mmap-backed slices).
+// Returns ErrInvalidLength for negative lengths, ErrOverflow if the length
+// exceeds platform int bounds, io.EOF at a clean boundary, or
+// io.ErrUnexpectedEOF if truncated.
 func (d *Decoder) String() (str string, err error) {
 	var bsLength int
 	if bsLength, err = d.Int(); err != nil {
