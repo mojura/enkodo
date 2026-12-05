@@ -35,15 +35,18 @@ func (e *Encoder) flush() error {
 
 func (e *Encoder) flushWriter() (err error) {
 	var n int
-	if n, err = e.w.Write(e.bs); err == nil {
+	n, err = e.w.Write(e.bs)
+	if n > 0 {
 		e.written += int64(n)
+	}
+	if err == nil && n < len(e.bs) {
+		err = io.ErrShortWrite
 	}
 
 	e.bs = e.bs[:0]
 	return
 }
 
-// Encode will encode an encodee
 func (e *Encoder) teardown() {
 	e.bs = nil
 	e.w = nil
@@ -141,6 +144,12 @@ func (e *Encoder) Bool(v bool) (err error) {
 
 // Encode will encode an encodee
 func (e *Encoder) Encode(v Encodee) (err error) {
+	if e == nil {
+		return ErrIsClosed
+	}
+	if v == nil {
+		return ErrNilValue
+	}
 	return v.MarshalEnkodo(e)
 }
 

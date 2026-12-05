@@ -12,12 +12,16 @@ func getStringFromBytes(bs []byte) string {
 	return unsafe.String(unsafe.SliceData(bs), len(bs))
 }
 
-// Marshal will encode a value
+// Marshal encodes v into a newly allocated byte slice owned by the caller.
+// Returns ErrNilValue if v is nil.
 func Marshal(v Encodee) (bs []byte, err error) {
 	return MarshalAppend(v, nil)
 }
 
-// MarshalAppend will encode a value to a provided slice
+// MarshalAppend encodes v and appends the wire bytes to buffer, returning the
+// resulting slice. Standard append semantics apply: the returned slice may share
+// buffer's backing array if cap(buffer) is sufficient, or allocate a new slice
+// on growth. Returns ErrNilValue if v is nil.
 func MarshalAppend(v Encodee, buffer []byte) (bs []byte, err error) {
 	var enc Encoder
 	if buffer != nil {
@@ -33,7 +37,10 @@ func MarshalAppend(v Encodee, buffer []byte) (bs []byte, err error) {
 	return
 }
 
-// Unmarshal will decode a value
+// Unmarshal decodes a single value from bs into v.
+// Decoded strings and byte slices are always copied into caller-owned memory
+// and never alias bs (safe for borrowed or mmap-backed input buffers).
+// Returns ErrNilTarget if v is nil.
 func Unmarshal(bs []byte, v Decodee) (err error) {
 	dec := Decoder{buf: bs}
 	return dec.Decode(v)
