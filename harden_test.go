@@ -14,11 +14,12 @@ type trickleReader struct {
 	r io.Reader
 }
 
-func (tr *trickleReader) Read(p []byte) (int, error) {
+func (r *trickleReader) Read(p []byte) (n int, err error) {
 	if len(p) > 1 {
 		p = p[:1]
 	}
-	return tr.r.Read(p)
+
+	return r.r.Read(p)
 }
 
 type errReader struct {
@@ -27,15 +28,17 @@ type errReader struct {
 	err  error
 }
 
-func (er *errReader) Read(p []byte) (int, error) {
-	if er.pos >= len(er.data) {
-		return 0, er.err
+func (r *errReader) Read(p []byte) (n int, err error) {
+	if r.pos >= len(r.data) {
+		return 0, r.err
 	}
-	n := copy(p, er.data[er.pos:])
-	er.pos += n
-	if er.pos >= len(er.data) {
-		return n, er.err
+
+	n = copy(p, r.data[r.pos:])
+	r.pos += n
+	if r.pos >= len(r.data) {
+		return n, r.err
 	}
+
 	return n, nil
 }
 
@@ -44,15 +47,17 @@ type shortWriter struct {
 	buf   bytes.Buffer
 }
 
-func (sw *shortWriter) Write(p []byte) (int, error) {
+func (w *shortWriter) Write(p []byte) (n int, err error) {
 	if len(p) == 0 {
 		return 0, nil
 	}
-	n := len(p)
-	if n > sw.limit {
-		n = sw.limit
+
+	n = len(p)
+	if n > w.limit {
+		n = w.limit
 	}
-	sw.buf.Write(p[:n])
+
+	w.buf.Write(p[:n])
 	return n, nil
 }
 
@@ -61,12 +66,13 @@ type errWriter struct {
 	err     error
 }
 
-func (ew *errWriter) Write(p []byte) (int, error) {
-	n := ew.written
+func (w *errWriter) Write(p []byte) (n int, err error) {
+	n = w.written
 	if n > len(p) {
 		n = len(p)
 	}
-	return n, ew.err
+
+	return n, w.err
 }
 
 type decoderCase struct {
@@ -158,47 +164,48 @@ func (r *fullRecord) MarshalEnkodo(enc *Encoder) error {
 
 func (r *fullRecord) UnmarshalEnkodo(dec *Decoder) (err error) {
 	if r.U, err = dec.Uint(); err != nil {
-		return
+		return err
 	}
 	if r.U8, err = dec.Uint8(); err != nil {
-		return
+		return err
 	}
 	if r.U16, err = dec.Uint16(); err != nil {
-		return
+		return err
 	}
 	if r.U32, err = dec.Uint32(); err != nil {
-		return
+		return err
 	}
 	if r.U64, err = dec.Uint64(); err != nil {
-		return
+		return err
 	}
 	if r.I, err = dec.Int(); err != nil {
-		return
+		return err
 	}
 	if r.I8, err = dec.Int8(); err != nil {
-		return
+		return err
 	}
 	if r.I16, err = dec.Int16(); err != nil {
-		return
+		return err
 	}
 	if r.I32, err = dec.Int32(); err != nil {
-		return
+		return err
 	}
 	if r.I64, err = dec.Int64(); err != nil {
-		return
+		return err
 	}
 	if r.F32, err = dec.Float32(); err != nil {
-		return
+		return err
 	}
 	if r.F64, err = dec.Float64(); err != nil {
-		return
+		return err
 	}
 	if r.Bool, err = dec.Bool(); err != nil {
-		return
+		return err
 	}
 	if r.Str, err = dec.String(); err != nil {
-		return
+		return err
 	}
+
 	return dec.Bytes(&r.Bytes)
 }
 
@@ -238,11 +245,12 @@ func (d *stringOnlyDecodee) UnmarshalEnkodo(dec *Decoder) error {
 	return err
 }
 
-func makePattern(n int) []byte {
-	bs := make([]byte, n)
+func makePattern(n int) (bs []byte) {
+	bs = make([]byte, n)
 	for i := range bs {
 		bs[i] = byte(i*31 + i>>8 + 1)
 	}
+
 	return bs
 }
 
@@ -278,6 +286,7 @@ func TestHugeLengthPrefixDoS(t *testing.T) {
 					t.Fatalf("%s Bytes() got %v, want %v", dc.name, err, tc.wantErr)
 				}
 			}
+
 			for _, dc := range allDecoderCases(tc.wire) {
 				if _, err := dc.dec.String(); !errors.Is(err, tc.wantErr) {
 					t.Fatalf("%s String() got %v, want %v", dc.name, err, tc.wantErr)
@@ -294,6 +303,7 @@ func TestHugeLengthPrefixDoS(t *testing.T) {
 				t.Fatalf("32-bit %s Bytes() got %v, want ErrOverflow", dc.name, err)
 			}
 		}
+
 		for _, dc := range allDecoderCases(over32) {
 			if _, err := dc.dec.String(); !errors.Is(err, ErrOverflow) {
 				t.Fatalf("32-bit %s String() got %v, want ErrOverflow", dc.name, err)
@@ -434,6 +444,7 @@ func TestTruncationAndErrorPropagation(t *testing.T) {
 					t.Fatalf("%s Bytes (%s): got %v, want io.ErrUnexpectedEOF", tc.name, dc.name, err)
 				}
 			}
+
 			for _, dc := range allStreamingDecoderCases(tc.wire) {
 				if _, err := dc.dec.String(); !errors.Is(err, io.ErrUnexpectedEOF) {
 					t.Fatalf("%s String (%s): got %v, want io.ErrUnexpectedEOF", tc.name, dc.name, err)
@@ -510,46 +521,55 @@ func TestVarintExtremesAndOverflow(t *testing.T) {
 			t.Fatalf("%s zero9 Uint64 = (%d, %v), want (0, nil)", dc.name, v, err)
 		}
 	}
+
 	for _, dc := range allDecoderCases(zero9) {
 		if v, err := dc.dec.Uint(); err != nil || v != 0 {
 			t.Fatalf("%s zero9 Uint = (%d, %v), want (0, nil)", dc.name, v, err)
 		}
 	}
+
 	for _, dc := range allDecoderCases(zero9) {
 		if v, err := dc.dec.Uint32(); err != nil || v != 0 {
 			t.Fatalf("%s zero9 Uint32 = (%d, %v), want (0, nil)", dc.name, v, err)
 		}
 	}
+
 	for _, dc := range allDecoderCases(zero9) {
 		if v, err := dc.dec.Uint16(); err != nil || v != 0 {
 			t.Fatalf("%s zero9 Uint16 = (%d, %v), want (0, nil)", dc.name, v, err)
 		}
 	}
+
 	for _, dc := range allDecoderCases(zero9) {
 		if v, err := dc.dec.Int64(); err != nil || v != 0 {
 			t.Fatalf("%s zero9 Int64 = (%d, %v), want (0, nil)", dc.name, v, err)
 		}
 	}
+
 	for _, dc := range allDecoderCases(zero9) {
 		if v, err := dc.dec.Int(); err != nil || v != 0 {
 			t.Fatalf("%s zero9 Int = (%d, %v), want (0, nil)", dc.name, v, err)
 		}
 	}
+
 	for _, dc := range allDecoderCases(zero9) {
 		if v, err := dc.dec.Int32(); err != nil || v != 0 {
 			t.Fatalf("%s zero9 Int32 = (%d, %v), want (0, nil)", dc.name, v, err)
 		}
 	}
+
 	for _, dc := range allDecoderCases(zero9) {
 		if v, err := dc.dec.Int16(); err != nil || v != 0 {
 			t.Fatalf("%s zero9 Int16 = (%d, %v), want (0, nil)", dc.name, v, err)
 		}
 	}
+
 	for _, dc := range allDecoderCases(zero9) {
 		if v, err := dc.dec.Float64(); err != nil || math.Float64bits(v) != 0 {
 			t.Fatalf("%s zero9 Float64 = (%v, %v), want (0, nil)", dc.name, v, err)
 		}
 	}
+
 	for _, dc := range allDecoderCases(zero9) {
 		if v, err := dc.dec.Float32(); err != nil || math.Float32bits(v) != 0 {
 			t.Fatalf("%s zero9 Float32 = (%v, %v), want (0, nil)", dc.name, v, err)
@@ -563,41 +583,49 @@ func TestVarintExtremesAndOverflow(t *testing.T) {
 			t.Fatalf("%s max9 Uint64 = (%x, %v), want (MaxUint64, nil)", dc.name, v, err)
 		}
 	}
+
 	for _, dc := range allDecoderCases(max9) {
 		if v, err := dc.dec.Int64(); err != nil || v != -1 {
 			t.Fatalf("%s max9 Int64 = (%d, %v), want (-1, nil)", dc.name, v, err)
 		}
 	}
+
 	for _, dc := range allDecoderCases(max9) {
 		if v, err := dc.dec.Int(); err != nil || v != -1 {
 			t.Fatalf("%s max9 Int = (%d, %v), want (-1, nil)", dc.name, v, err)
 		}
 	}
+
 	for _, dc := range allDecoderCases(max9) {
 		if v, err := dc.dec.Int32(); err != nil || v != -1 {
 			t.Fatalf("%s max9 Int32 = (%d, %v), want (-1, nil)", dc.name, v, err)
 		}
 	}
+
 	for _, dc := range allDecoderCases(max9) {
 		if v, err := dc.dec.Int16(); err != nil || v != -1 {
 			t.Fatalf("%s max9 Int16 = (%d, %v), want (-1, nil)", dc.name, v, err)
 		}
 	}
+
 	for _, dc := range allDecoderCases(max9) {
 		if v, err := dc.dec.Float64(); err != nil || math.Float64bits(v) != math.MaxUint64 {
 			t.Fatalf("%s max9 Float64 = (%x, %v), want (MaxUint64 bits, nil)", dc.name, math.Float64bits(v), err)
 		}
 	}
+
 	for _, dc := range allDecoderCases(max9) {
 		if _, err := dc.dec.Uint16(); !errors.Is(err, ErrOverflow) {
 			t.Fatalf("%s max9 Uint16 err = %v, want ErrOverflow", dc.name, err)
 		}
 	}
+
 	for _, dc := range allDecoderCases(max9) {
 		if _, err := dc.dec.Uint32(); !errors.Is(err, ErrOverflow) {
 			t.Fatalf("%s max9 Uint32 err = %v, want ErrOverflow", dc.name, err)
 		}
 	}
+
 	for _, dc := range allDecoderCases(max9) {
 		if _, err := dc.dec.Float32(); !errors.Is(err, ErrOverflow) {
 			t.Fatalf("%s max9 Float32 err = %v, want ErrOverflow", dc.name, err)
@@ -614,6 +642,7 @@ func TestVarintExtremesAndOverflow(t *testing.T) {
 			}
 		}
 	}
+
 	for _, raw := range []uint64{math.MaxUint16 + 1, math.MaxUint32, math.MaxUint64} {
 		wire := encodeUint64(nil, raw)
 		for _, dc := range allDecoderCases(wire) {
@@ -631,6 +660,7 @@ func TestVarintExtremesAndOverflow(t *testing.T) {
 				t.Fatalf("%s Uint32(%d) = (%d, %v)", dc.name, raw, got, err)
 			}
 		}
+
 		for _, dc := range allDecoderCases(wire) {
 			got, err := dc.dec.Float32()
 			if err != nil || math.Float32bits(got) != uint32(raw) {
@@ -638,6 +668,7 @@ func TestVarintExtremesAndOverflow(t *testing.T) {
 			}
 		}
 	}
+
 	for _, raw := range []uint64{uint64(math.MaxUint32) + 1, math.MaxUint64} {
 		wire := encodeUint64(nil, raw)
 		for _, dc := range allDecoderCases(wire) {
@@ -645,6 +676,7 @@ func TestVarintExtremesAndOverflow(t *testing.T) {
 				t.Fatalf("%s Uint32(%d) err = %v, want ErrOverflow", dc.name, raw, err)
 			}
 		}
+
 		for _, dc := range allDecoderCases(wire) {
 			if _, err := dc.dec.Float32(); !errors.Is(err, ErrOverflow) {
 				t.Fatalf("%s Float32(%d) err = %v, want ErrOverflow", dc.name, raw, err)
@@ -662,6 +694,7 @@ func TestVarintExtremesAndOverflow(t *testing.T) {
 			}
 		}
 	}
+
 	for _, raw := range []int64{math.MinInt64, math.MinInt32, math.MinInt16 - 1, math.MaxInt16 + 1, math.MaxInt32, math.MaxInt64} {
 		wire := encodeInt64(nil, raw)
 		for _, dc := range allDecoderCases(wire) {
@@ -680,6 +713,7 @@ func TestVarintExtremesAndOverflow(t *testing.T) {
 			}
 		}
 	}
+
 	for _, raw := range []int64{math.MinInt64, int64(math.MinInt32) - 1, int64(math.MaxInt32) + 1, math.MaxInt64} {
 		wire := encodeInt64(nil, raw)
 		for _, dc := range allDecoderCases(wire) {
@@ -699,6 +733,7 @@ func TestVarintExtremesAndOverflow(t *testing.T) {
 			}
 		}
 	}
+
 	for _, raw := range []int{math.MinInt, -1, 0, 1, math.MaxInt} {
 		wire := encodeInt(nil, raw)
 		for _, dc := range allDecoderCases(wire) {
@@ -708,6 +743,7 @@ func TestVarintExtremesAndOverflow(t *testing.T) {
 			}
 		}
 	}
+
 	if strconv.IntSize == 32 {
 		for _, raw := range []uint64{uint64(math.MaxUint32) + 1, math.MaxUint64} {
 			wire := encodeUint64(nil, raw)
@@ -717,6 +753,7 @@ func TestVarintExtremesAndOverflow(t *testing.T) {
 				}
 			}
 		}
+
 		for _, raw := range []int64{math.MinInt64, int64(math.MinInt32) - 1, int64(math.MaxInt32) + 1, math.MaxInt64} {
 			wire := encodeInt64(nil, raw)
 			for _, dc := range allDecoderCases(wire) {
@@ -797,6 +834,7 @@ func TestNilClosedAndShortWriteLifecycle(t *testing.T) {
 			t.Fatalf("%s.Close = %v, want ErrIsClosed", nr.name, err)
 		}
 	}
+
 	if _, err := newDecoder((*bytes.Reader)(nil)).Uint8(); err != io.EOF {
 		t.Fatalf("newDecoder((*bytes.Reader)(nil)).Uint8() = %v, want io.EOF", err)
 	}
@@ -916,7 +954,9 @@ func TestNilClosedAndShortWriteLifecycle(t *testing.T) {
 		t.Fatalf("errWriter Writer.Encode = %v, want %v", err, errWriteFail)
 	}
 	bw2 := NewWriter(nil)
-	_ = bw2.Encode(&sample)
+	if err := bw2.Encode(&sample); err != nil {
+		t.Fatalf("buffered Writer.Encode = %v", err)
+	}
 	if n, err := bw2.WriteTo(ew); !errors.Is(err, errWriteFail) || n != 1 {
 		t.Fatalf("errWriter WriteTo = (%d, %v), want (1, %v)", n, err, errWriteFail)
 	}
@@ -963,12 +1003,13 @@ func TestTrailingBytesAliasingAndFraming(t *testing.T) {
 
 		var dec fullRecord
 		dec.Bytes = make([]byte, 0, len(largeBytes)+8) // test preallocated capacity path too
-		if err := Unmarshal(withTrailing, &dec); err != nil {
+		if err = Unmarshal(withTrailing, &dec); err != nil {
 			t.Fatalf("Unmarshal with trailing bytes error: %v", err)
 		}
 		for i := range withTrailing {
 			withTrailing[i] ^= 0xff
 		}
+
 		if !dec.equal(&orig) {
 			t.Fatalf("decoded record mutated or mismatched after overwriting input buffer")
 		}
@@ -976,23 +1017,25 @@ func TestTrailingBytesAliasingAndFraming(t *testing.T) {
 		// Also verify direct Decoder.Bytes / Decoder.String isolation on slice & *bytes.Reader.
 		strWire := encodeString(nil, largeStr)
 		for _, dc := range allDecoderCases(append([]byte(nil), strWire...)) {
-			got, err := dc.dec.String()
-			if err != nil {
+			var got string
+			if got, err = dc.dec.String(); err != nil {
 				t.Fatalf("%s String() error: %v", dc.name, err)
 			}
 			if got != largeStr {
 				t.Fatalf("%s String() mismatch", dc.name)
 			}
 		}
+
 		sliceBuf := append([]byte(nil), strWire...)
 		sd := Decoder{buf: sliceBuf}
-		gotStr, err := sd.String()
-		if err != nil {
+		var gotStr string
+		if gotStr, err = sd.String(); err != nil {
 			t.Fatal(err)
 		}
 		for i := range sliceBuf {
 			sliceBuf[i] = 'X'
 		}
+
 		if gotStr != largeStr {
 			t.Fatalf("Decoder.String() aliased input slice")
 		}
@@ -1001,12 +1044,13 @@ func TestTrailingBytesAliasingAndFraming(t *testing.T) {
 		sliceBuf2 := append([]byte(nil), bytesWire...)
 		sd2 := Decoder{buf: sliceBuf2}
 		var gotBytes []byte
-		if err := sd2.Bytes(&gotBytes); err != nil {
+		if err = sd2.Bytes(&gotBytes); err != nil {
 			t.Fatal(err)
 		}
 		for i := range sliceBuf2 {
 			sliceBuf2[i] ^= 0xff
 		}
+
 		if !bytes.Equal(gotBytes, largeBytes) {
 			t.Fatalf("Decoder.Bytes() aliased input slice")
 		}
@@ -1029,6 +1073,7 @@ func TestTrailingBytesAliasingAndFraming(t *testing.T) {
 				t.Fatalf("Encode record %d: %v", i, err)
 			}
 		}
+
 		if w.Written() != int64(stream.Len()) {
 			t.Fatalf("Written() = %d, stream.Len() = %d", w.Written(), stream.Len())
 		}
@@ -1040,6 +1085,7 @@ func TestTrailingBytesAliasingAndFraming(t *testing.T) {
 				t.Fatalf("buffered Encode record %d: %v", i, err)
 			}
 		}
+
 		var stream2 bytes.Buffer
 		if n, err := bw.WriteTo(&stream2); err != nil || n != int64(stream.Len()) {
 			t.Fatalf("WriteTo = (%d, %v), want (%d, nil)", n, err, stream.Len())
@@ -1069,6 +1115,7 @@ func TestTrailingBytesAliasingAndFraming(t *testing.T) {
 					t.Fatalf("%s record %d mismatch", tc.name, i)
 				}
 			}
+
 			if err := tc.r.Decode(&decoded); err != io.EOF {
 				t.Fatalf("%s post-EOF Decode = %v, want io.EOF", tc.name, err)
 			}

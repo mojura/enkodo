@@ -81,36 +81,41 @@ func main() {
 	log.Printf("New user: %v", nu)
 }
 
-// User holds the basic information for a user
+// User holds basic information for a user.
 type User struct {
 	Email   string
 	Age     uint8
 	Twitter string
 }
 
-// MarshalEnkodo will marshal a User
+// MarshalEnkodo encodes a User into enc.
 func (u *User) MarshalEnkodo(enc *enkodo.Encoder) (err error) {
-	enc.String(u.Email)
-	enc.Uint8(u.Age)
-	enc.String(u.Twitter)
-	return
+	if err = enc.String(u.Email); err != nil {
+		return err
+	}
+	if err = enc.Uint8(u.Age); err != nil {
+		return err
+	}
+	if err = enc.String(u.Twitter); err != nil {
+		return err
+	}
+
+	return nil
 }
 
-// UnmarshalEnkodo will unmarshal a User
+// UnmarshalEnkodo decodes a User from dec.
 func (u *User) UnmarshalEnkodo(dec *enkodo.Decoder) (err error) {
 	if u.Email, err = dec.String(); err != nil {
-		return
+		return err
 	}
-
 	if u.Age, err = dec.Uint8(); err != nil {
-		return
+		return err
 	}
-
 	if u.Twitter, err = dec.String(); err != nil {
-		return
+		return err
 	}
 
-	return
+	return nil
 }
 
 ```

@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func TestReader_Decode(t *testing.T) {
+func Test_Reader_Decode(t *testing.T) {
 	type testcase struct {
 		val testStruct
 		err error
@@ -31,7 +31,6 @@ func TestReader_Decode(t *testing.T) {
 
 		if err = w.Encode(&tc.val); err != nil {
 			t.Fatal(err)
-			return
 		}
 	}
 
