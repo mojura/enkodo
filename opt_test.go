@@ -109,7 +109,7 @@ func TestMarshalUnmarshalAndBufferIsolation(t *testing.T) {
 	}
 
 	prealloc := make([]byte, 0, 256)
-	bs2, err := MarshalAppend(&orig, prealloc)
+	bs2, err := MarshalAppend(prealloc, &orig)
 	if err != nil {
 		t.Fatal(err)
 	}

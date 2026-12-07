@@ -211,12 +211,12 @@ func FuzzRoundTrip(f *testing.F) {
 		if err != nil {
 			t.Fatalf("Marshal error: %v", err)
 		}
-		wireAppend, err := MarshalAppend(&rec, make([]byte, 0, 8))
+		wireAppend, err := MarshalAppend(make([]byte, 0, 8), &rec)
 		if err != nil {
 			t.Fatalf("MarshalAppend error: %v", err)
 		}
 		prefix := []byte("HDR:")
-		wirePrefixed, err := MarshalAppend(&rec, append([]byte(nil), prefix...))
+		wirePrefixed, err := MarshalAppend(append([]byte(nil), prefix...), &rec)
 		if err != nil {
 			t.Fatalf("MarshalAppend(prefix) error: %v", err)
 		}
