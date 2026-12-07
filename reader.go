@@ -5,7 +5,7 @@ import "io"
 // NewReader initializes a Reader over in. If in is nil (or a typed nil
 // *bytes.Reader), the returned Reader behaves as closed (Decode and Close
 // return ErrIsClosed).
-func NewReader(in io.Reader) *Reader {
+func NewReader(in io.Reader) (out *Reader) {
 	var r Reader
 	r.open = r.d.init(in)
 	return &r
@@ -48,5 +48,5 @@ func (r *Reader) Close() (err error) {
 	r.d.br = nil
 	r.d.r = nil
 	r.d.buf = nil
-	return
+	return nil
 }

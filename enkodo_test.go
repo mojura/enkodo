@@ -10,133 +10,164 @@ import (
 
 const (
 	testNum      = 5
-	testErrorFmt = "Invalid value, expected %v and receIed %v"
+	testErrorFmt = "invalid value, expected %v and received %v"
 )
 
 var testVal testStruct
 
 func TestInt(t *testing.T) {
 	var (
-		I8  int8
-		I16 int16
-		I32 int32
-		I64 int64
+		i8  int8
+		i16 int16
+		i32 int32
+		i64 int64
 		err error
 	)
 
 	e := newEncoder(nil)
+	if err = e.Int8(testNum); err != nil {
+		t.Fatal(err)
+	}
+	if err = e.Int16(testNum); err != nil {
+		t.Fatal(err)
+	}
+	if err = e.Int32(testNum); err != nil {
+		t.Fatal(err)
+	}
+	if err = e.Int64(testNum); err != nil {
+		t.Fatal(err)
+	}
 
-	e.Int8(testNum)
-	e.Int16(testNum)
-	e.Int32(testNum)
-	e.Int64(testNum)
 	d := newDecoder(bytes.NewBuffer(e.bs))
-
-	if I8, err = d.Int8(); err != nil {
+	if i8, err = d.Int8(); err != nil {
 		t.Fatal(err)
-	} else if I8 != testNum {
-		t.Fatalf(testErrorFmt, testNum, I8)
+	}
+	if i8 != testNum {
+		t.Fatalf(testErrorFmt, testNum, i8)
 	}
 
-	if I16, err = d.Int16(); err != nil {
+	if i16, err = d.Int16(); err != nil {
 		t.Fatal(err)
-	} else if I16 != testNum {
-		t.Fatalf(testErrorFmt, testNum, I16)
+	}
+	if i16 != testNum {
+		t.Fatalf(testErrorFmt, testNum, i16)
 	}
 
-	if I32, err = d.Int32(); err != nil {
+	if i32, err = d.Int32(); err != nil {
 		t.Fatal(err)
-	} else if I32 != testNum {
-		t.Fatalf(testErrorFmt, testNum, I32)
+	}
+	if i32 != testNum {
+		t.Fatalf(testErrorFmt, testNum, i32)
 	}
 
-	if I64, err = d.Int64(); err != nil {
+	if i64, err = d.Int64(); err != nil {
 		t.Fatal(err)
-	} else if I64 != testNum {
-		t.Fatalf(testErrorFmt, testNum, I64)
+	}
+	if i64 != testNum {
+		t.Fatalf(testErrorFmt, testNum, i64)
 	}
 }
 
 func TestUint(t *testing.T) {
 	var (
-		U8  uint8
-		U16 uint16
-		U32 uint32
-		U64 uint64
+		u8  uint8
+		u16 uint16
+		u32 uint32
+		u64 uint64
 		err error
 	)
 
 	e := newEncoder(nil)
+	if err = e.Uint8(testNum); err != nil {
+		t.Fatal(err)
+	}
+	if err = e.Uint16(testNum); err != nil {
+		t.Fatal(err)
+	}
+	if err = e.Uint32(testNum); err != nil {
+		t.Fatal(err)
+	}
+	if err = e.Uint64(testNum); err != nil {
+		t.Fatal(err)
+	}
 
-	e.Uint8(testNum)
-	e.Uint16(testNum)
-	e.Uint32(testNum)
-	e.Uint64(testNum)
 	d := newDecoder(bytes.NewBuffer(e.bs))
-
-	if U8, err = d.Uint8(); err != nil {
+	if u8, err = d.Uint8(); err != nil {
 		t.Fatal(err)
-	} else if U8 != testNum {
-		t.Fatalf(testErrorFmt, testNum, U8)
+	}
+	if u8 != testNum {
+		t.Fatalf(testErrorFmt, testNum, u8)
 	}
 
-	if U16, err = d.Uint16(); err != nil {
+	if u16, err = d.Uint16(); err != nil {
 		t.Fatal(err)
-	} else if U16 != testNum {
-		t.Fatalf(testErrorFmt, testNum, U16)
+	}
+	if u16 != testNum {
+		t.Fatalf(testErrorFmt, testNum, u16)
 	}
 
-	if U32, err = d.Uint32(); err != nil {
+	if u32, err = d.Uint32(); err != nil {
 		t.Fatal(err)
-	} else if U32 != testNum {
-		t.Fatalf(testErrorFmt, testNum, U32)
+	}
+	if u32 != testNum {
+		t.Fatalf(testErrorFmt, testNum, u32)
 	}
 
-	if U64, err = d.Uint64(); err != nil {
+	if u64, err = d.Uint64(); err != nil {
 		t.Fatal(err)
-	} else if U64 != testNum {
-		t.Fatalf(testErrorFmt, testNum, U64)
+	}
+	if u64 != testNum {
+		t.Fatalf(testErrorFmt, testNum, u64)
 	}
 }
 
 func TestFloat(t *testing.T) {
 	var (
-		F32 float32
-		F64 float64
+		f32 float32
+		f64 float64
 		err error
 	)
 
 	e := newEncoder(nil)
-	e.Float32(3.33)
-	e.Float64(3.33)
-	d := newDecoder(bytes.NewBuffer(e.bs))
-
-	if F32, err = d.Float32(); err != nil {
+	if err = e.Float32(3.33); err != nil {
 		t.Fatal(err)
-	} else if F32 != 3.33 {
-		t.Fatalf(testErrorFmt, 3.33, F32)
+	}
+	if err = e.Float64(3.33); err != nil {
+		t.Fatal(err)
 	}
 
-	if F64, err = d.Float64(); err != nil {
+	d := newDecoder(bytes.NewBuffer(e.bs))
+	if f32, err = d.Float32(); err != nil {
 		t.Fatal(err)
-	} else if F64 != 3.33 {
-		t.Fatalf(testErrorFmt, 3.33, F64)
+	}
+	if f32 != 3.33 {
+		t.Fatalf(testErrorFmt, 3.33, f32)
+	}
+
+	if f64, err = d.Float64(); err != nil {
+		t.Fatal(err)
+	}
+	if f64 != 3.33 {
+		t.Fatalf(testErrorFmt, 3.33, f64)
 	}
 }
 
 func TestBool(t *testing.T) {
 	var (
-		Bool bool
-		err  error
+		b   bool
+		err error
 	)
 
 	e := newEncoder(nil)
-	e.Bool(true)
-	d := newDecoder(bytes.NewBuffer(e.bs))
-
-	if Bool, err = d.Bool(); err != nil {
+	if err = e.Bool(true); err != nil {
 		t.Fatal(err)
-	} else if !Bool {
+	}
+
+	d := newDecoder(bytes.NewBuffer(e.bs))
+	if b, err = d.Bool(); err != nil {
+		t.Fatal(err)
+	}
+	if !b {
 		t.Fatalf(testErrorFmt, true, false)
 	}
 }
@@ -148,12 +179,15 @@ func TestString(t *testing.T) {
 	)
 
 	e := newEncoder(nil)
-	e.String("Hello world")
-	d := newDecoder(bytes.NewBuffer(e.bs))
+	if err = e.String("Hello world"); err != nil {
+		t.Fatal(err)
+	}
 
+	d := newDecoder(bytes.NewBuffer(e.bs))
 	if str, err = d.String(); err != nil {
 		t.Fatal(err)
-	} else if str != "Hello world" {
+	}
+	if str != "Hello world" {
 		t.Fatalf(testErrorFmt, "Hello world", str)
 	}
 }
@@ -173,7 +207,7 @@ func Test_encodeUint64(t *testing.T) {
 		}
 
 		if val != i {
-			t.Fatalf("invalid value, expected <%d> and receIed <%d>", i, val)
+			t.Fatalf("invalid value, expected <%d> and received <%d>", i, val)
 		}
 
 		bs = bs[:0]
@@ -188,13 +222,14 @@ func Test_encodeInt64(t *testing.T) {
 
 	for i := int64(-500_000); i < 500_000; i++ {
 		bs = encodeInt64(bs, i)
+
 		var val int64
 		if val, err = decodeInt64(bytes.NewReader(bs)); err != nil {
 			t.Fatal(err)
 		}
 
 		if val != i {
-			t.Fatalf("invalid value, expected <%d> and receIed <%d>", i, val)
+			t.Fatalf("invalid value, expected <%d> and received <%d>", i, val)
 		}
 
 		bs = bs[:0]
@@ -207,7 +242,7 @@ func TestEncoderDecoder(t *testing.T) {
 		err  error
 	)
 
-	a = newTestStruct()
+	a = makeTestStruct()
 	inBuf := bytes.NewBuffer(nil)
 	e := newEncoder(inBuf)
 	if err = e.Encode(&a); err != nil {
@@ -216,17 +251,17 @@ func TestEncoderDecoder(t *testing.T) {
 
 	d := newDecoder(bytes.NewReader(inBuf.Bytes()))
 	if err = d.Decode(&b); err != nil {
-		return
+		t.Fatal(err)
 	}
 
 	if !a.isMatch(&b) {
-		t.Fatal("Structs do not match")
+		t.Fatal("structs do not match")
 	}
 }
 
 func BenchmarkEnkodoEncoding(b *testing.B) {
 	var err error
-	base := newTestStruct()
+	base := makeTestStruct()
 	b.ReportAllocs()
 	b.ResetTimer()
 
@@ -243,7 +278,7 @@ func BenchmarkEnkodoEncoding(b *testing.B) {
 
 func BenchmarkEnkodoDecoding(b *testing.B) {
 	var err error
-	base := newTestStruct()
+	base := makeTestStruct()
 	inBuf := bytes.NewBuffer(nil)
 	e := newEncoder(inBuf)
 
@@ -269,7 +304,7 @@ func BenchmarkEnkodoDecoding(b *testing.B) {
 
 func BenchmarkEnkodoDecoding_no_string(b *testing.B) {
 	var err error
-	base := newTestStruct()
+	base := makeTestStruct()
 	base.Str = ""
 	inBuf := bytes.NewBuffer(nil)
 	e := newEncoder(inBuf)
@@ -296,7 +331,7 @@ func BenchmarkEnkodoDecoding_no_string(b *testing.B) {
 
 func BenchmarkEnkodoEncoding_new_encoder(b *testing.B) {
 	var err error
-	base := newTestStruct()
+	base := makeTestStruct()
 	b.ReportAllocs()
 	b.ResetTimer()
 
@@ -310,7 +345,7 @@ func BenchmarkEnkodoEncoding_new_encoder(b *testing.B) {
 
 func BenchmarkEnkodoDecoding_new_decoder(b *testing.B) {
 	var err error
-	base := newTestStruct()
+	base := makeTestStruct()
 	inBuf := bytes.NewBuffer(nil)
 	e := newEncoder(inBuf)
 
@@ -336,7 +371,7 @@ func BenchmarkEnkodoDecoding_new_decoder(b *testing.B) {
 
 func BenchmarkEnkodoDecoding_new_decoder_no_string(b *testing.B) {
 	var err error
-	base := newTestStruct()
+	base := makeTestStruct()
 	base.Str = ""
 	inBuf := bytes.NewBuffer(nil)
 	e := newEncoder(inBuf)
@@ -363,7 +398,7 @@ func BenchmarkEnkodoDecoding_new_decoder_no_string(b *testing.B) {
 
 func BenchmarkJSONEncoding(b *testing.B) {
 	var err error
-	base := newTestStruct()
+	base := makeTestStruct()
 	buf := bytes.NewBuffer(nil)
 	b.ReportAllocs()
 	b.ResetTimer()
@@ -381,7 +416,7 @@ func BenchmarkJSONEncoding(b *testing.B) {
 
 func BenchmarkJSONDecoding(b *testing.B) {
 	var err error
-	base := newTestStruct()
+	base := makeTestStruct()
 	buf := bytes.NewBuffer(nil)
 
 	if err = json.NewEncoder(buf).Encode(&base); err != nil {
@@ -406,7 +441,7 @@ func BenchmarkJSONDecoding(b *testing.B) {
 
 func BenchmarkJSONDecoding_no_string(b *testing.B) {
 	var err error
-	base := newTestStruct()
+	base := makeTestStruct()
 	base.Str = ""
 	buf := bytes.NewBuffer(nil)
 
@@ -432,7 +467,7 @@ func BenchmarkJSONDecoding_no_string(b *testing.B) {
 
 func BenchmarkJSONEncoding_new_encoder(b *testing.B) {
 	var err error
-	base := newTestStruct()
+	base := makeTestStruct()
 	buf := bytes.NewBuffer(nil)
 	b.ReportAllocs()
 	b.ResetTimer()
@@ -449,7 +484,7 @@ func BenchmarkJSONEncoding_new_encoder(b *testing.B) {
 
 func BenchmarkJSONDecoding_new_decoder(b *testing.B) {
 	var err error
-	base := newTestStruct()
+	base := makeTestStruct()
 	buf := bytes.NewBuffer(nil)
 
 	if err = json.NewEncoder(buf).Encode(&base); err != nil {
@@ -473,7 +508,7 @@ func BenchmarkJSONDecoding_new_decoder(b *testing.B) {
 
 func BenchmarkJSONDecoding_new_decoder_no_string(b *testing.B) {
 	var err error
-	base := newTestStruct()
+	base := makeTestStruct()
 	base.Str = ""
 	buf := bytes.NewBuffer(nil)
 
@@ -498,7 +533,7 @@ func BenchmarkJSONDecoding_new_decoder_no_string(b *testing.B) {
 
 func BenchmarkGOBEncoding(b *testing.B) {
 	var err error
-	base := newTestStruct()
+	base := makeTestStruct()
 	buf := bytes.NewBuffer(nil)
 	b.ReportAllocs()
 	b.ResetTimer()
@@ -516,7 +551,7 @@ func BenchmarkGOBEncoding(b *testing.B) {
 
 func BenchmarkGOBEncoding_new_encoder(b *testing.B) {
 	var err error
-	base := newTestStruct()
+	base := makeTestStruct()
 	buf := bytes.NewBuffer(nil)
 	b.ReportAllocs()
 	b.ResetTimer()
@@ -534,7 +569,7 @@ func BenchmarkGOBEncoding_new_encoder(b *testing.B) {
 
 func BenchmarkGOBDecoding_new_decoder(b *testing.B) {
 	var err error
-	base := newTestStruct()
+	base := makeTestStruct()
 	buf := bytes.NewBuffer(nil)
 
 	if err = gob.NewEncoder(buf).Encode(&base); err != nil {
@@ -560,7 +595,7 @@ func BenchmarkGOBDecoding_new_decoder(b *testing.B) {
 
 func BenchmarkGOBDecoding_new_decoder_no_string(b *testing.B) {
 	var err error
-	base := newTestStruct()
+	base := makeTestStruct()
 	base.Str = ""
 	buf := bytes.NewBuffer(nil)
 
@@ -622,7 +657,7 @@ func BenchmarkEncodeUint64(b *testing.B) {
 	}
 }
 
-func newTestStruct() (t testStruct) {
+func makeTestStruct() (t testStruct) {
 	t.I8 = math.MinInt8
 	t.I16 = math.MinInt16
 	t.I32 = math.MinInt32
@@ -639,7 +674,7 @@ func newTestStruct() (t testStruct) {
 	t.Str = "Hello world!"
 	t.Bytes = []byte(t.Str)
 	t.Bool = true
-	return
+	return t
 }
 
 type testStruct struct {
@@ -662,107 +697,111 @@ type testStruct struct {
 }
 
 func (t *testStruct) MarshalEnkodo(enc *Encoder) (err error) {
-	enc.Int8(t.I8)
-	enc.Int16(t.I16)
-	enc.Int32(t.I32)
-	enc.Int64(t.I64)
-	enc.Uint8(t.U8)
-	enc.Uint16(t.U16)
-	enc.Uint32(t.U32)
-	enc.Uint64(t.U64)
-	enc.String(t.Str)
-	enc.Bytes(t.Bytes)
-	enc.Bool(t.Bool)
-	return
+	if err = enc.Int8(t.I8); err != nil {
+		return err
+	}
+	if err = enc.Int16(t.I16); err != nil {
+		return err
+	}
+	if err = enc.Int32(t.I32); err != nil {
+		return err
+	}
+	if err = enc.Int64(t.I64); err != nil {
+		return err
+	}
+	if err = enc.Uint8(t.U8); err != nil {
+		return err
+	}
+	if err = enc.Uint16(t.U16); err != nil {
+		return err
+	}
+	if err = enc.Uint32(t.U32); err != nil {
+		return err
+	}
+	if err = enc.Uint64(t.U64); err != nil {
+		return err
+	}
+	if err = enc.String(t.Str); err != nil {
+		return err
+	}
+	if err = enc.Bytes(t.Bytes); err != nil {
+		return err
+	}
+	if err = enc.Bool(t.Bool); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func (t *testStruct) UnmarshalEnkodo(dec *Decoder) (err error) {
 	if t.I8, err = dec.Int8(); err != nil {
-		return
+		return err
 	}
-
 	if t.I16, err = dec.Int16(); err != nil {
-		return
+		return err
 	}
-
 	if t.I32, err = dec.Int32(); err != nil {
-		return
+		return err
 	}
-
 	if t.I64, err = dec.Int64(); err != nil {
-		return
+		return err
 	}
-
 	if t.U8, err = dec.Uint8(); err != nil {
-		return
+		return err
 	}
-
 	if t.U16, err = dec.Uint16(); err != nil {
-		return
+		return err
 	}
-
 	if t.U32, err = dec.Uint32(); err != nil {
-		return
+		return err
 	}
-
 	if t.U64, err = dec.Uint64(); err != nil {
-		return
+		return err
 	}
-
 	if t.Str, err = dec.String(); err != nil {
-		return
+		return err
 	}
-
 	if err = dec.Bytes(&t.Bytes); err != nil {
-		return
+		return err
 	}
-
 	if t.Bool, err = dec.Bool(); err != nil {
-		return
+		return err
 	}
 
-	return
+	return nil
 }
 
 func (t *testStruct) isMatch(c *testStruct) (match bool) {
 	if t.I8 != c.I8 {
-		return
+		return false
 	}
-
 	if t.I16 != c.I16 {
-		return
+		return false
 	}
-
 	if t.I32 != c.I32 {
-		return
+		return false
 	}
-
 	if t.I64 != c.I64 {
-		return
+		return false
 	}
-
 	if t.U8 != c.U8 {
-		return
+		return false
 	}
-
 	if t.U16 != c.U16 {
-		return
+		return false
 	}
-
 	if t.U32 != c.U32 {
-		return
+		return false
 	}
-
 	if t.U64 != c.U64 {
-		return
+		return false
 	}
-
 	if t.Str != c.Str {
-		return
+		return false
 	}
-
 	if t.Bool != c.Bool {
-		return
+		return false
 	}
 
 	return true

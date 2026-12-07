@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func TestDecoder_Decode(t *testing.T) {
+func Test_Decoder_Decode(t *testing.T) {
 	type testcase struct {
 		val int
 		err error
@@ -19,6 +19,7 @@ func TestDecoder_Decode(t *testing.T) {
 		{val: 4},
 		{err: io.EOF},
 	}
+
 	buf := bytes.NewBuffer(nil)
 	enc := newEncoder(buf)
 
@@ -30,12 +31,10 @@ func TestDecoder_Decode(t *testing.T) {
 
 		if err = enc.Int(tc.val); err != nil {
 			t.Fatal(err)
-			return
 		}
 	}
 
 	dec := newDecoder(buf)
-
 	for _, tc := range tcs {
 		var val int
 		if val, err = dec.Int(); err != tc.err {

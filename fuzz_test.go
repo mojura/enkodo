@@ -42,6 +42,7 @@ func checkPrimDecode[T any](
 	for i := range bufCopy {
 		bufCopy[i] ^= 0xff
 	}
+
 	if !eqFn(v1, v2) {
 		t.Fatalf("%s decoded value aliased input slice after mutation", name)
 	}
@@ -75,7 +76,10 @@ func FuzzDecode(f *testing.F) {
 		Str:   "hello fuzz",
 		Bytes: []byte{1, 2, 3, 4},
 	}
-	validWire, _ := Marshal(&sample)
+	validWire, err := Marshal(&sample)
+	if err != nil {
+		f.Fatal(err)
+	}
 
 	f.Add([]byte{})
 	f.Add(validWire)
@@ -137,6 +141,7 @@ func FuzzDecode(f *testing.F) {
 		for i := range bufCopy {
 			bufCopy[i] ^= 0xff
 		}
+
 		if !r1.equal(&r2) {
 			t.Fatalf("fullRecord aliased input buffer after mutation")
 		}
@@ -147,7 +152,7 @@ func FuzzDecode(f *testing.F) {
 			t.Fatalf("Marshal(r1) error: %v", err)
 		}
 		var rt fullRecord
-		if err := Unmarshal(wire, &rt); err != nil {
+		if err = Unmarshal(wire, &rt); err != nil {
 			t.Fatalf("Unmarshal(reencoded) error: %v", err)
 		}
 		if !r1.equal(&rt) {
@@ -220,14 +225,14 @@ func FuzzRoundTrip(f *testing.F) {
 		}
 
 		wNil := NewWriter(nil)
-		if err := wNil.Encode(&rec); err != nil {
+		if err = wNil.Encode(&rec); err != nil {
 			t.Fatalf("Writer(nil).Encode error: %v", err)
 		}
 		wireWriterBuf := append([]byte(nil), wNil.Bytes()...)
 
 		var streamBuf bytes.Buffer
 		wStream := NewWriter(&streamBuf)
-		if err := wStream.Encode(&rec); err != nil {
+		if err = wStream.Encode(&rec); err != nil {
 			t.Fatalf("Writer(buf).Encode error: %v", err)
 		}
 		wireStream := streamBuf.Bytes()
@@ -235,8 +240,12 @@ func FuzzRoundTrip(f *testing.F) {
 			t.Fatalf("Writer.Written() = %d, want %d", wStream.Written(), len(wireStream))
 		}
 
-		var writeToBuf bytes.Buffer
-		if n, err := wNil.WriteTo(&writeToBuf); err != nil || n != int64(len(wireMarshal)) {
+		var (
+			writeToBuf bytes.Buffer
+			n          int64
+		)
+
+		if n, err = wNil.WriteTo(&writeToBuf); err != nil || n != int64(len(wireMarshal)) {
 			t.Fatalf("Writer.WriteTo = (%d, %v), want (%d, nil)", n, err, len(wireMarshal))
 		}
 		if wNil.Written() != int64(len(wireMarshal)) {
@@ -253,12 +262,13 @@ func FuzzRoundTrip(f *testing.F) {
 		// Unmarshal + buffer mutation isolation
 		unmarshalBuf := append([]byte(nil), wireMarshal...)
 		var gotUnmarshal fullRecord
-		if err := Unmarshal(unmarshalBuf, &gotUnmarshal); err != nil {
+		if err = Unmarshal(unmarshalBuf, &gotUnmarshal); err != nil {
 			t.Fatalf("Unmarshal error: %v", err)
 		}
 		for i := range unmarshalBuf {
 			unmarshalBuf[i] ^= 0xff
 		}
+
 		if !gotUnmarshal.equal(&rec) {
 			t.Fatalf("Unmarshal mismatch or aliasing")
 		}
@@ -274,16 +284,16 @@ func FuzzRoundTrip(f *testing.F) {
 			{"io.Reader", NewReader(plainReader{bytes.NewReader(doubleWire)})},
 		} {
 			var g1, g2, g3 fullRecord
-			if err := tc.r.Decode(&g1); err != nil {
+			if err = tc.r.Decode(&g1); err != nil {
 				t.Fatalf("%s Decode 1 error: %v", tc.name, err)
 			}
-			if err := tc.r.Decode(&g2); err != nil {
+			if err = tc.r.Decode(&g2); err != nil {
 				t.Fatalf("%s Decode 2 error: %v", tc.name, err)
 			}
 			if !g1.equal(&rec) || !g2.equal(&rec) {
 				t.Fatalf("%s Decode mismatch", tc.name)
 			}
-			if err := tc.r.Decode(&g3); err != io.EOF {
+			if err = tc.r.Decode(&g3); err != io.EOF {
 				t.Fatalf("%s Decode 3 = %v, want io.EOF", tc.name, err)
 			}
 		}

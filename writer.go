@@ -1,10 +1,13 @@
 package enkodo
 
-import "io"
+import (
+	"fmt"
+	"io"
+)
 
 // NewWriter initializes a Writer targeting in. If in is nil, encoded bytes are
 // buffered in memory and accessed via Bytes or WriteTo.
-func NewWriter(in io.Writer) *Writer {
+func NewWriter(in io.Writer) (out *Writer) {
 	var w Writer
 	w.enc.init(in)
 	w.e = &w.enc
@@ -49,32 +52,30 @@ func (w *Writer) Reset() {
 // if dest writes fewer bytes than buffered.
 func (w *Writer) WriteTo(dest io.Writer) (n int64, err error) {
 	if w == nil || w.e == nil {
-		err = ErrIsClosed
-		return
+		return 0, ErrIsClosed
 	}
 	if dest == nil {
-		err = ErrNilWriter
-		return
+		return 0, ErrNilWriter
 	}
 
 	bs := w.Bytes()
 	if len(bs) == 0 {
-		return
+		return 0, nil
 	}
 
 	var written int
 	written, err = dest.Write(bs)
 	n = int64(written)
 	if err == nil && written < len(bs) {
-		err = io.ErrShortWrite
+		return n, io.ErrShortWrite
 	}
 	if err != nil {
-		return
+		return n, fmt.Errorf("write buffered bytes: %w", err)
 	}
 
 	w.e.written += n
 	w.Reset()
-	return
+	return n, nil
 }
 
 // Bytes returns a slice aliasing the Writer's internal buffer, or nil if nil or
@@ -82,19 +83,21 @@ func (w *Writer) WriteTo(dest io.Writer) (n int64, err error) {
 // or Close call; callers must copy it before retaining it across calls.
 // When constructed with a non-nil io.Writer, primitive writes flush immediately,
 // so Bytes is empty between calls.
-func (w *Writer) Bytes() []byte {
+func (w *Writer) Bytes() (bs []byte) {
 	if w == nil || w.e == nil {
 		return nil
 	}
+
 	return w.e.bs
 }
 
 // Written returns the cumulative number of bytes written to the underlying
 // io.Writer or via WriteTo.
-func (w *Writer) Written() int64 {
+func (w *Writer) Written() (n int64) {
 	if w == nil {
 		return 0
 	}
+
 	return w.enc.written
 }
 
@@ -107,5 +110,5 @@ func (w *Writer) Close() (err error) {
 
 	w.e.teardown()
 	w.e = nil
-	return
+	return nil
 }

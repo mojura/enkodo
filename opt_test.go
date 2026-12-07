@@ -68,7 +68,7 @@ func TestVarintBoundaryWireFormatAndAllDecoders(t *testing.T) {
 		if err != nil || sv != v {
 			t.Fatalf("slice decode single %d: got (%d, %v)", v, sv, err)
 		}
-		if _, err := sd.Uint64(); err != io.EOF {
+		if _, err = sd.Uint64(); err != io.EOF {
 			t.Fatalf("slice decode EOF after %d: got %v", v, err)
 		}
 	}
@@ -93,6 +93,7 @@ func TestVarintBoundaryWireFormatAndAllDecoders(t *testing.T) {
 				t.Fatalf("%s decode: got %d, want %d", tc.name, got, want)
 			}
 		}
+
 		if _, err := tc.dec.Uint64(); err != io.EOF {
 			t.Fatalf("%s trailing EOF: got %v", tc.name, err)
 		}
@@ -100,7 +101,7 @@ func TestVarintBoundaryWireFormatAndAllDecoders(t *testing.T) {
 }
 
 func TestMarshalUnmarshalAndBufferIsolation(t *testing.T) {
-	orig := newTestStruct()
+	orig := makeTestStruct()
 
 	bs, err := Marshal(&orig)
 	if err != nil {
@@ -117,7 +118,7 @@ func TestMarshalUnmarshalAndBufferIsolation(t *testing.T) {
 	}
 
 	var decoded testStruct
-	if err := Unmarshal(bs, &decoded); err != nil {
+	if err = Unmarshal(bs, &decoded); err != nil {
 		t.Fatal(err)
 	}
 	if !orig.isMatch(&decoded) || !bytes.Equal(orig.Bytes, decoded.Bytes) {
@@ -128,6 +129,7 @@ func TestMarshalUnmarshalAndBufferIsolation(t *testing.T) {
 	for i := range bs {
 		bs[i] ^= 0xff
 	}
+
 	if decoded.Str != orig.Str {
 		t.Fatalf("decoded.Str aliased input buffer: got %q, want %q", decoded.Str, orig.Str)
 	}
@@ -169,6 +171,7 @@ func TestDecoderErrors(t *testing.T) {
 			t.Fatalf("negative Bytes length: got %v, want ErrInvalidLength", err)
 		}
 	}
+
 	for _, d := range []*Decoder{
 		{buf: neg},
 		newDecoder(bytes.NewReader(neg)),
@@ -191,6 +194,7 @@ func TestDecoderErrors(t *testing.T) {
 			t.Fatalf("truncated Bytes payload: got %v, want ErrUnexpectedEOF", err)
 		}
 	}
+
 	for _, d := range []*Decoder{
 		{buf: shortPayload},
 		newDecoder(bytes.NewReader(shortPayload)),
@@ -205,7 +209,7 @@ func TestDecoderErrors(t *testing.T) {
 func TestWriterReaderCloseAndWritten(t *testing.T) {
 	var buf bytes.Buffer
 	w := NewWriter(&buf)
-	orig := newTestStruct()
+	orig := makeTestStruct()
 	if err := w.Encode(&orig); err != nil {
 		t.Fatal(err)
 	}
