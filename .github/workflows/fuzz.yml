@@ -1,0 +1,32 @@
+name: Fuzz
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * *'
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.3'
+
+      - name: Fuzz Decode
+        run: go test -run=^$ -fuzz=^FuzzDecode$ -fuzztime=5m .
+
+      - name: Fuzz RoundTrip
+        run: go test -run=^$ -fuzz=^FuzzRoundTrip$ -fuzztime=5m .
+
+      - name: Upload fuzz crash artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-crash-artifacts
+          path: testdata/fuzz/**
+          if-no-files-found: ignore
