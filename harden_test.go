@@ -1061,7 +1061,7 @@ func TestTrailingBytesAliasingAndFraming(t *testing.T) {
 			{},
 			{U8: 1, I8: -1, Bool: true, Str: "", Bytes: []byte{}},
 			{U: 127, U16: math.MaxUint16, U32: math.MaxUint32, U64: math.MaxUint64, I: -128, I16: math.MinInt16, I32: math.MinInt32, I64: math.MinInt64, F32: float32(math.Inf(1)), F64: math.NaN(), Bool: false, Str: "alpha", Bytes: []byte{0x00, 0x80, 0xff}},
-			{Str: strings.Repeat("chunked-", 600), Bytes: makePattern(4097), Bool: true, F32: -0.0, F64: math.SmallestNonzeroFloat64},
+			{Str: strings.Repeat("chunked-", 600), Bytes: makePattern(4097), Bool: true, F32: float32(math.Copysign(0, -1)), F64: math.SmallestNonzeroFloat64},
 			{Str: "short", Bytes: makePattern(16385), U16: 42, I32: 123456789},
 			{U: math.MaxUint, I: math.MaxInt, Bool: true, Str: "end"},
 		}
