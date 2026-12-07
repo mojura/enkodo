@@ -57,17 +57,6 @@ func (u *User) UnmarshalEnkodo(dec *enkodo.Decoder) (err error) {
 	return nil
 }
 
-func mustMarshal(users ...*User) (bs []byte) {
-	var err error
-	for _, u := range users {
-		if bs, err = enkodo.MarshalAppend(u, bs); err != nil {
-			panic(err)
-		}
-	}
-
-	return bs
-}
-
 func Example() {
 	exampleUser = User{
 		Email:   "johndoe@gmail.com",
@@ -90,21 +79,25 @@ func ExampleMarshal() {
 	}
 
 	fmt.Println(len(exampleBytes))
+	// Output:
+	// 28
 }
 
 func ExampleMarshal_stream() {
 	var err error
-	if exampleStreamBytes, err = enkodo.MarshalAppend(&exampleUser, nil); err != nil {
+	if exampleStreamBytes, err = enkodo.MarshalAppend(&exampleUser, exampleBytes); err != nil {
 		fmt.Println(err)
 		return
 	}
 
-	if exampleStreamBytes, err = enkodo.MarshalAppend(&exampleUser2, exampleStreamBytes); err != nil {
+	if exampleStreamBytes, err = enkodo.MarshalAppend(&exampleUser2, exampleBytes); err != nil {
 		fmt.Println(err)
 		return
 	}
 
 	fmt.Println(len(exampleStreamBytes))
+	// Output:
+	// 56
 }
 
 func ExampleMarshalAppend() {
@@ -116,6 +109,8 @@ func ExampleMarshalAppend() {
 	}
 
 	fmt.Println(len(buf))
+	// Output:
+	// 28
 }
 
 func ExampleUnmarshal() {
@@ -130,6 +125,8 @@ func ExampleUnmarshal() {
 	}
 
 	fmt.Printf("%+v\n", nu)
+	// Output:
+	// {Email:johndoe@gmail.com Age:46 Twitter:@johndoe}
 }
 
 func ExampleNewWriter() {
@@ -149,6 +146,8 @@ func ExampleNewWriter() {
 	}
 
 	fmt.Println(buf.Len())
+	// Output:
+	// 28
 }
 
 func ExampleNewReader() {
@@ -172,4 +171,8 @@ func ExampleNewReader() {
 		fmt.Println(err)
 		return
 	}
+
+	// Output:
+	// {Email:johndoe@gmail.com Age:46 Twitter:@johndoe}
+	// {Email:janedoe@gmail.com Age:42 Twitter:@janedoe}
 }
