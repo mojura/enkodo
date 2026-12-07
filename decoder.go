@@ -296,7 +296,7 @@ func (d *Decoder) Int16() (v int16, err error) {
 	if v64, err = d.Uint64(); err != nil {
 		return 0, err
 	}
-	if v64+(1<<15) > math.MaxUint16 {
+	if v64-^uint64(math.MaxInt16) > math.MaxUint16 {
 		return 0, ErrOverflow
 	}
 
@@ -309,7 +309,7 @@ func (d *Decoder) Int32() (v int32, err error) {
 	if v64, err = d.Uint64(); err != nil {
 		return 0, err
 	}
-	if v64+(1<<31) > math.MaxUint32 {
+	if v64-^uint64(math.MaxInt32) > math.MaxUint32 {
 		return 0, ErrOverflow
 	}
 

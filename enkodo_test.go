@@ -624,9 +624,15 @@ func BenchmarkEncodeInt64(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 
-	var value int64
+	var (
+		value int64
+		err   error
+	)
+
 	for b.Loop() {
-		w.e.Int64(value)
+		if err = w.e.Int64(value); err != nil {
+			b.Fatal(err)
+		}
 
 		// We reset after each iteration so our buffer slice doesn't continuously grow
 		w.Reset()
@@ -638,9 +644,15 @@ func BenchmarkEncoder_Uint64(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 
-	var i uint64
+	var (
+		i   uint64
+		err error
+	)
+
 	for b.Loop() {
-		w.e.Uint64(i)
+		if err = w.e.Uint64(i); err != nil {
+			b.Fatal(err)
+		}
 		i++
 
 		// We reset after each iteration so our buffer slice doesn't continuously grow
