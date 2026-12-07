@@ -808,8 +808,8 @@ func TestNilClosedAndShortWriteLifecycle(t *testing.T) {
 	if bs, err := MarshalAppend(nil, nil); !errors.Is(err, ErrNilValue) || bs != nil {
 		t.Fatalf("MarshalAppend(nil, nil) = (%v, %v), want (nil, ErrNilValue)", bs, err)
 	}
-	if bs, err := MarshalAppend(nil, make([]byte, 0, 16)); !errors.Is(err, ErrNilValue) || bs != nil {
-		t.Fatalf("MarshalAppend(nil, cap16) = (%v, %v), want (nil, ErrNilValue)", bs, err)
+	if bs, err := MarshalAppend(make([]byte, 0, 16), nil); !errors.Is(err, ErrNilValue) || bs != nil {
+		t.Fatalf("MarshalAppend(cap16, nil) = (%v, %v), want (nil, ErrNilValue)", bs, err)
 	}
 	if err := Unmarshal(nil, nil); !errors.Is(err, ErrNilTarget) {
 		t.Fatalf("Unmarshal(nil, nil) = %v, want ErrNilTarget", err)

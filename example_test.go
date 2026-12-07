@@ -83,12 +83,12 @@ func ExampleMarshal() {
 
 func ExampleMarshal_stream() {
 	var err error
-	if exampleStreamBytes, err = enkodo.MarshalAppend(&exampleUser, nil); err != nil {
+	if exampleStreamBytes, err = enkodo.MarshalAppend(nil, &exampleUser); err != nil {
 		fmt.Println(err)
 		return
 	}
 
-	if exampleStreamBytes, err = enkodo.MarshalAppend(&exampleUser2, exampleStreamBytes); err != nil {
+	if exampleStreamBytes, err = enkodo.MarshalAppend(exampleStreamBytes, &exampleUser2); err != nil {
 		fmt.Println(err)
 		return
 	}
@@ -99,7 +99,7 @@ func ExampleMarshal_stream() {
 func ExampleMarshalAppend() {
 	var err error
 	buf := make([]byte, 0, 128)
-	if buf, err = enkodo.MarshalAppend(&exampleUser, buf[:0]); err != nil {
+	if buf, err = enkodo.MarshalAppend(buf[:0], &exampleUser); err != nil {
 		fmt.Println(err)
 		return
 	}
