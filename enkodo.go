@@ -26,14 +26,14 @@ const (
 // Marshal encodes v into a newly allocated byte slice owned by the caller.
 // Returns ErrNilValue if v is nil.
 func Marshal(v Encodee) (bs []byte, err error) {
-	return MarshalAppend(v, nil)
+	return MarshalAppend(nil, v)
 }
 
 // MarshalAppend encodes v and appends the wire bytes to buffer, returning the
 // resulting slice. Standard append semantics apply: the returned slice may share
 // buffer's backing array if cap(buffer) is sufficient, or allocate a new slice
 // on growth. Returns ErrNilValue if v is nil.
-func MarshalAppend(v Encodee, buffer []byte) (bs []byte, err error) {
+func MarshalAppend(buffer []byte, v Encodee) (bs []byte, err error) {
 	var enc Encoder
 	switch {
 	case buffer != nil:
