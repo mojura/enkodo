@@ -176,7 +176,7 @@ func FuzzRoundTrip(f *testing.F) {
 		uint8(1), int8(-1),
 		uint16(1<<14), int16(math.MaxInt16),
 		uint32(1<<28), int32(math.MaxInt32),
-		float32(-0.0), math.SmallestNonzeroFloat64,
+		float32(math.Copysign(0, -1)), math.SmallestNonzeroFloat64,
 		true, strings.Repeat("chunk-", 700), makePattern(4097),
 	)
 
