@@ -1,4 +1,13 @@
-# Enkodo [![Go Reference](https://pkg.go.dev/badge/github.com/mojura/enkodo.svg)](https://pkg.go.dev/github.com/mojura/enkodo) [![Go Report Card](https://goreportcard.com/badge/github.com/mojura/enkodo)](https://goreportcard.com/report/github.com/mojura/enkodo)
+# Enkodo &emsp; [![GoDoc][GoDoc Badge]][GoDoc URL] [![Coverage][Coverage Badge]][Coverage URL] [![CI][CI Badge]][CI URL]
+
+[GoDoc Badge]: https://pkg.go.dev/badge/github.com/mojura/enkodo
+[GoDoc URL]: https://pkg.go.dev/github.com/mojura/enkodo
+[Coverage Badge]: https://codecov.io/gh/mojura/enkodo/branch/main/graph/badge.svg
+[Coverage URL]: https://codecov.io/gh/mojura/enkodo
+[CI Badge]: https://github.com/mojura/enkodo/actions/workflows/ci.yml/badge.svg
+[CI URL]: https://github.com/mojura/enkodo/actions/workflows/ci.yml
+
+![Enkodo billboard](billboard.webp)
 
 Enkodo is a fast, minimal, zero-dependency binary encoder and decoder for Go. Types implement explicit `Encodee` and `Decodee` methods instead of relying on runtime reflection, delivering low-nanosecond serialization with zero or minimal allocations.
 
