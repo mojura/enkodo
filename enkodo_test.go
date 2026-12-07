@@ -266,7 +266,7 @@ func BenchmarkEnkodoEncoding(b *testing.B) {
 	b.ResetTimer()
 
 	w := NewWriter(nil)
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		if err = w.Encode(&base); err != nil {
 			b.Fatal(err)
 		}
@@ -291,7 +291,7 @@ func BenchmarkEnkodoDecoding(b *testing.B) {
 
 	buf := bytes.NewReader(inBuf.Bytes())
 	r := NewReader(buf)
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		if err = r.Decode(&testVal); err != nil {
 			b.Fatal(err)
 		}
@@ -318,7 +318,7 @@ func BenchmarkEnkodoDecoding_no_string(b *testing.B) {
 
 	buf := bytes.NewReader(inBuf.Bytes())
 	r := NewReader(buf)
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		if err = r.Decode(&testVal); err != nil {
 			b.Fatal(err)
 		}
@@ -335,7 +335,7 @@ func BenchmarkEnkodoEncoding_new_encoder(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		w := NewWriter(nil)
 		if err = w.Encode(&base); err != nil {
 			b.Fatal(err)
@@ -357,7 +357,7 @@ func BenchmarkEnkodoDecoding_new_decoder(b *testing.B) {
 	b.ResetTimer()
 	buf := bytes.NewReader(inBuf.Bytes())
 
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		r := NewReader(buf)
 		if err = r.Decode(&testVal); err != nil {
 			b.Fatal(err)
@@ -384,7 +384,7 @@ func BenchmarkEnkodoDecoding_new_decoder_no_string(b *testing.B) {
 	b.ResetTimer()
 
 	buf := bytes.NewReader(inBuf.Bytes())
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		r := NewReader(buf)
 		if err = r.Decode(&testVal); err != nil {
 			b.Fatal(err)
@@ -404,7 +404,7 @@ func BenchmarkJSONEncoding(b *testing.B) {
 	b.ResetTimer()
 
 	e := json.NewEncoder(buf)
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		if err = e.Encode(&base); err != nil {
 			b.Fatal(err)
 		}
@@ -429,7 +429,7 @@ func BenchmarkJSONDecoding(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		if err = d.Decode(&testVal); err != nil {
 			b.Fatal(err)
 		}
@@ -455,7 +455,7 @@ func BenchmarkJSONDecoding_no_string(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		if err = d.Decode(&testVal); err != nil {
 			b.Fatal(err)
 		}
@@ -471,7 +471,7 @@ func BenchmarkJSONEncoding_new_encoder(b *testing.B) {
 	buf := bytes.NewBuffer(nil)
 	b.ReportAllocs()
 	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		e := json.NewEncoder(buf)
 		if err = e.Encode(&base); err != nil {
 			b.Fatal(err)
@@ -495,7 +495,7 @@ func BenchmarkJSONDecoding_new_decoder(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		d := json.NewDecoder(r)
 		if err = d.Decode(&testVal); err != nil {
 			b.Fatal(err)
@@ -520,7 +520,7 @@ func BenchmarkJSONDecoding_new_decoder_no_string(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		d := json.NewDecoder(r)
 		if err = d.Decode(&testVal); err != nil {
 			b.Fatal(err)
@@ -539,7 +539,7 @@ func BenchmarkGOBEncoding(b *testing.B) {
 	b.ResetTimer()
 
 	e := gob.NewEncoder(buf)
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		if err = e.Encode(&base); err != nil {
 			b.Fatal(err)
 		}
@@ -556,7 +556,7 @@ func BenchmarkGOBEncoding_new_encoder(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		e := gob.NewEncoder(buf)
 		if err = e.Encode(&base); err != nil {
 			b.Fatal(err)
@@ -581,7 +581,7 @@ func BenchmarkGOBDecoding_new_decoder(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		// When we re-use the gob decoder, we get a "extra data in buffer" error
 		d := gob.NewDecoder(r)
 		if err = d.Decode(&testVal); err != nil {
@@ -607,7 +607,7 @@ func BenchmarkGOBDecoding_new_decoder_no_string(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		// When we re-use the gob decoder, we get a "extra data in buffer" error
 		d := gob.NewDecoder(r)
 		if err = d.Decode(&testVal); err != nil {
@@ -625,7 +625,7 @@ func BenchmarkEncodeInt64(b *testing.B) {
 	b.ResetTimer()
 
 	var value int64
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		w.e.Int64(value)
 
 		// We reset after each iteration so our buffer slice doesn't continuously grow
@@ -638,8 +638,10 @@ func BenchmarkEncoder_Uint64(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 
-	for i := 0; i < b.N; i++ {
-		w.e.Uint64(uint64(i))
+	var i uint64
+	for b.Loop() {
+		w.e.Uint64(i)
+		i++
 
 		// We reset after each iteration so our buffer slice doesn't continuously grow
 		w.Reset()
@@ -651,9 +653,11 @@ func BenchmarkEncodeUint64(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 
-	for i := 0; i < b.N; i++ {
-		buf = encodeUint64(buf, uint64(i))
+	var i uint64
+	for b.Loop() {
+		buf = encodeUint64(buf, i)
 		buf = buf[:0]
+		i++
 	}
 }
 
