@@ -109,7 +109,7 @@ buf := make([]byte, 0, 128)
 
 // Inside an encoding loop, reset with buf[:0] to reuse backing capacity:
 var err error
-if buf, err = enkodo.MarshalAppend(&u, buf[:0]); err != nil {
+if buf, err = enkodo.MarshalAppend(buf[:0], &u); err != nil {
 	return err
 }
 ```
